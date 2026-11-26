@@ -39,3 +39,6 @@ frontend/.vercel
 .DS_Store
 Thumbs.db
 
+
+# Next.js build output
+.next/
