@@ -1,166 +1,63 @@
 # rolewithai
 
-AI-powered career companion: explores roles, maps skills, generates personalized learning paths. LLM + RAG for tech career guidance.
+Upload a resume, get a structured career dashboard: skills, experience, education, projects and a resume quality score. Parsing and the LLM run **locally**, so your resume never leaves your machine.
 
-## Problem
-Tech professionals face overwhelming career choices: hundreds of roles, rapidly evolving skill requirements, unclear progression paths. Generic advice ("learn Python") doesn't account for background, goals, or market reality. Existing tools are either too broad (LinkedIn) or too narrow (single-course platforms).
+> **Status: work in progress.** The resume pipeline and dashboard run locally. Role recommendations, learning paths and market data are not built yet.
 
-## Solution
-rolewithai uses LLMs with RAG over curated career data (role definitions, skill graphs, market trends, learning resources) to provide personalized career guidance. Users input background + goals → system returns role matches, skill gaps, learning paths, and market validation.
+## What works today
 
-## Tech Stack
-- **Language**: JavaScript/TypeScript
-- **LLM**: OpenAI GPT-4 / Anthropic Claude (pluggable providers)
-- **RAG**: LangChain + Pinecone/Weaviate (vector search over career corpus)
-- **Frontend**: React + Vite (or Next.js for SSR)
-- **Backend**: Node.js + Fastify (or serverless functions)
-- **Database**: PostgreSQL (user data, conversations) + Redis (caching)
-- **Auth**: Clerk / Auth.js (magic links, OAuth)
-- **Deployment**: Vercel (frontend) + Railway/Render (backend)
-- **Observability**: LangSmith (LLM traces), Sentry (errors)
+- **Resume parsing.** PDF text extraction, then entity extraction with Flair and spaCy, then normalization ([`backend/app/services`](backend/app/services)).
+- **Scoring.** A resume quality score with confidence values ([`resume_scorer.py`](backend/app/services/resume_scorer.py)).
+- **Local LLM.** [Ollama](https://ollama.com) (default model `llama3.2:3b`) for project ideas and parsing help.
+- **Accounts.** JWT auth with a SQLite database.
+- **Dashboard.** A Next.js UI with skills cloud, experience timeline, education and project sections.
 
-## Demo
-*Live demo requires API keys. Contact for access.*
+## Stack
 
-## Installation
+| Part | Tech |
+|---|---|
+| Backend | FastAPI, SQLAlchemy, SQLite, PyMuPDF, Flair, spaCy, sentence-transformers |
+| LLM | Ollama (local) |
+| Frontend | Next.js 15, React, Tailwind CSS, shadcn/ui |
+| Tests | pytest |
+
+## Run it locally
+
+You need Python 3.11+, Node 18+, about 8 GB of RAM and [Ollama](https://ollama.com) installed.
+
 ```bash
 git clone https://github.com/itskunal23/rolewithai.git
 cd rolewithai
 
-# Install dependencies
+# backend
+cd backend
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm
+python app.py            # API docs at http://localhost:8000/docs
+
+# frontend, in a second terminal
+cd frontend
 npm install
-# or
-pnpm install
-```
-
-## Usage
-```bash
-# Development
 npm run dev
-
-# Build for production
-npm run build
-
-# Run tests
-npm run test
-npm run test:e2e
-
-# Type checking
-npm run typecheck
-
-# Linting
-npm run lint
 ```
 
-## Architecture
-```
-├── apps/
-│   ├── web/              # React frontend (Vite/Next.js)
-│   │   ├── src/
-│   │   │   ├── components/   # UI components
-│   │   │   ├── pages/        # Route pages
-│   │   │   ├── hooks/        # Custom React hooks
-│   │   │   ├── services/     # API clients
-│   │   │   └── utils/        # Helpers
-│   │   └── ...
-│   └── api/              # Backend (Fastify/Express)
-│       ├── src/
-│       │   ├── routes/       # API endpoints
-│       │   ├── services/     # Business logic
-│       │   ├── rag/          # RAG pipeline
-│       │   │   ├── indexer.ts    # Document ingestion
-│       │   │   ├── retriever.ts  # Vector search
-│       │   │   └── generator.ts  # LLM response generation
-│       │   ├── db/           # Database layer (Prisma/Drizzle)
-│       │   └── config/       # Environment config
-│       └── ...
-├── packages/
-│   ├── shared/           # Shared types, utilities
-│   ├── career-data/      # Curated career corpus (JSON/Markdown)
-│   └── ui/               # Shared UI component library
-└── turbo.json            # Turborepo config (if monorepo)
+More detail is in [`backend/QUICKSTART.md`](backend/QUICKSTART.md). On Windows, `check-ollama.bat`, `start-backend.bat` and `start-frontend.bat` wrap these steps.
+
+```bash
+cd backend && pytest     # backend tests
 ```
 
-## Core Features
+## Roadmap
 
-### 1. Role Exploration
-- **Role Catalog** — 200+ tech roles with definitions, responsibilities, seniority levels
-- **Role Comparison** — Side-by-side: skills, salary, growth, day-to-day
-- **Market Demand** — Real-time hiring velocity per role
-
-### 2. Skill Mapping
-- **Skill Graph** — Prerequisites, adjacencies, transferable skills
-- **Gap Analysis** — Current skills → target role requirements
-- **Proficiency Levels** — Beginner → Expert with milestones
-
-### 3. Personalized Learning Paths
-- **Curriculum Generation** — LLM creates structured learning plan
-- **Resource Curation** — Courses, books, projects, papers (ranked by quality)
-- **Timeline Estimation** — Hours/weeks based on background + availability
-- **Progress Tracking** — Checkpoints, assessments, portfolio projects
-
-### 4. Market Intelligence
-- **Salary Benchmarks** — P25/P50/P75 by role, location, experience
-- **Hiring Trends** — Which roles growing, which saturating
-- **Company Profiles** — Who's hiring, tech stack, culture signals
-
-## RAG Pipeline
-```
-User Query + Profile
-       │
-       ▼
-Query Expansion (LLM) → "What skills for Staff ML Engineer at BigTech?"
-       │
-       ▼
-Hybrid Search
-  ├── Vector Search (Pinecone) — Semantic similarity
-  └── Keyword Search (PostgreSQL) — Exact skill/role matches
-       │
-       ▼
-Re-ranking (Cross-encoder) → Top-K relevant chunks
-       │
-       ▼
-Context Assembly → Role defs + Skill graph + Market data + Resources
-       │
-       ▼
-LLM Generation (Structured Output) → JSON: {roles, gaps, path, resources}
-```
-
-## Data Sources (Curated Corpus)
-| Source | Content | Update Frequency |
-|--------|---------|------------------|
-| O*NET | Role definitions, tasks, skills | Quarterly |
-| BLS OES | Salary percentiles, employment | Annual |
-| LinkedIn/Indeed | Skill co-occurrence, demand | Monthly (via Job-Market) |
-| Levels.fyi | Compensation bands | Monthly |
-| Course platforms | Curriculum, ratings | Quarterly |
-| Company blogs | Tech stack, culture | Continuous |
-
-## Configuration
-```typescript
-// config.ts
-export const config = {
-  llm: {
-    provider: "openai", // or "anthropic"
-    model: "gpt-4-turbo",
-    temperature: 0.3,
-  },
-  rag: {
-    vectorStore: "pinecone",
-    indexName: "career-corpus",
-    topK: 10,
-    rerank: true,
-  },
-  career: {
-    minRoleMatchScore: 0.7,
-    maxLearningPathWeeks: 52,
-    resourceQualityThreshold: 4.0,
-  },
-};
-```
+- [ ] Role matching and skill-gap analysis
+- [ ] Learning paths
+- [ ] Market data
+- [ ] Hosted demo
 
 ## Contributing
-PRs welcome for new roles, skill mappings, learning resources, or RAG improvements. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
-MIT © Kunal Goenka
+
+MIT, see [LICENSE](LICENSE).
