@@ -2,7 +2,7 @@
 
 Upload a resume, get a structured career dashboard: skills, experience, education, projects and a resume quality score. Parsing and the LLM run **locally**, so your resume never leaves your machine.
 
-> **Status: work in progress.** The resume pipeline and dashboard run locally. Role recommendations, learning paths and market data are not built yet.
+> **Status: work in progress.** The resume pipeline and dashboard run locally. There is no hosted demo yet.
 
 ## What works today
 
@@ -10,7 +10,7 @@ Upload a resume, get a structured career dashboard: skills, experience, educatio
 - **Scoring.** A resume quality score with confidence values ([`resume_scorer.py`](backend/app/services/resume_scorer.py)).
 - **Local LLM.** [Ollama](https://ollama.com) (default model `llama3.2:3b`) for project ideas and parsing help.
 - **Accounts.** JWT auth with a SQLite database.
-- **Dashboard.** A Next.js UI with skills cloud, experience timeline, education and project sections.
+- **Dashboard.** A Next.js UI with skills cloud, experience timeline, education, projects, and AI-generated skill gaps and project suggestions.
 
 ## Stack
 
@@ -49,9 +49,8 @@ cd backend && pytest     # backend tests
 
 ## Roadmap
 
-- [ ] Role matching and skill-gap analysis
+- [ ] Deeper role matching
 - [ ] Learning paths
-- [ ] Market data
 - [ ] Hosted demo
 
 ## Contributing
